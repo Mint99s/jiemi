@@ -116,60 +116,101 @@ class CountdownTimer:
         self._render_progress_bar()
     
     def _render_timer_display(self):
-        """Render the main timer display."""
+        """Render the main timer display with enhanced visuals."""
         time_string = self.get_time_string()
         color = self.get_color()
         
-        time_surface = self.fonts['large'].render(time_string, True, color)
-        time_rect = time_surface.get_rect(centerx=SCREEN_WIDTH // 2, y=20)
+        center_x = SCREEN_WIDTH // 2
+        center_y = 30
         
-        if self.remaining_seconds <= self.danger_threshold:
-            import time
-            if int(time.time() * 2) % 2 == 0:
-                glow_surface = self.fonts['large'].render(time_string, True, RED)
-                for offset in [(-2, 0), (2, 0), (0, -2), (0, 2)]:
-                    glow_rect = time_rect.move(offset)
-                    self.screen.blit(glow_surface, glow_rect)
+        is_danger = self.remaining_seconds <= self.danger_threshold
+        is_warning = self.remaining_seconds <= self.warning_threshold
+        
+        if is_danger:
+            if int(time.time() * 3) % 2 == 0:
+                pulse_surf = pygame.Surface((180, 60), pygame.SRCALPHA)
+                for i in range(15):
+                    alpha = int(80 * (1 - i / 15))
+                    pygame.draw.rect(pulse_surf, (*RED, alpha), 
+                                    (15 - i, 15 - i, 150 + i*2, 30 + i*2), 
+                                    border_radius=10 + i//2)
+                self.screen.blit(pulse_surf, (center_x - 90, center_y - 30))
+        
+        time_surface = self.fonts['large'].render(time_string, True, color)
+        time_rect = time_surface.get_rect(centerx=center_x, y=center_y)
+        
+        shadow_surface = self.fonts['large'].render(time_string, True, (0, 0, 0, 150))
+        shadow_rect = shadow_surface.get_rect(centerx=center_x + 2, y=center_y + 2)
+        self.screen.blit(shadow_surface, shadow_rect)
         
         self.screen.blit(time_surface, time_rect)
         
-        label = self.fonts['small'].render("TIME REMAINING", True, (150, 150, 150))
-        label_rect = label.get_rect(centerx=SCREEN_WIDTH // 2, y=time_rect.bottom + 5)
+        label_color = (180, 180, 180)
+        if is_warning:
+            label_color = (255, 200, 100)
+        if is_danger:
+            label_color = (255, 100, 100)
+        
+        label = self.fonts['small'].render("TIME REMAINING", True, label_color)
+        label_rect = label.get_rect(centerx=center_x, y=time_rect.bottom + 5)
+        
+        label_shadow = self.fonts['small'].render("TIME REMAINING", True, (0, 0, 0, 100))
+        label_shadow_rect = label_shadow.get_rect(centerx=center_x + 1, y=time_rect.bottom + 6)
+        self.screen.blit(label_shadow, label_shadow_rect)
+        
         self.screen.blit(label, label_rect)
     
     def _render_warning_effects(self):
-        """Render visual warning effects when time is low."""
+        """Render visual warning effects when time is low with enhanced visuals."""
         if self.remaining_seconds <= self.danger_threshold:
-            import random
-            intensity = int((self.danger_threshold - self.remaining_seconds) / self.danger_threshold * 50)
+            intensity = int((self.danger_threshold - self.remaining_seconds) / self.danger_threshold * 80)
             if intensity > 0:
                 flash = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
-                flash.fill((255, 0, 0, random.randint(0, intensity)))
+                
+                if int(time.time() * 4) % 2 == 0:
+                    alpha = random.randint(intensity // 2, intensity)
+                    flash.fill((255, 0, 0, alpha))
+                else:
+                    alpha = random.randint(0, intensity // 3)
+                    flash.fill((255, 50, 50, alpha))
+                
                 self.screen.blit(flash, (0, 0))
     
     def _render_progress_bar(self):
-        """Render a progress bar showing time remaining."""
-        bar_width = 200
-        bar_height = 8
+        """Render a progress bar showing time remaining with enhanced visuals."""
+        bar_width = 220
+        bar_height = 12
         bar_x = SCREEN_WIDTH // 2 - bar_width // 2
-        bar_y = 70
+        bar_y = 72
         
         progress = self.remaining_seconds / self.initial_seconds
         filled_width = int(bar_width * progress)
         
         border_rect = pygame.Rect(bar_x, bar_y, bar_width, bar_height)
-        pygame.draw.rect(self.screen, (50, 50, 50), border_rect)
+        
+        bg_lighter = (60, 60, 80)
+        bg_darker = (40, 40, 60)
+        draw_gradient_rect(self.screen, border_rect, bg_lighter, bg_darker, vertical=True)
+        
+        pygame.draw.rect(self.screen, (100, 100, 130), border_rect, 2, border_radius=6)
         
         if filled_width > 0:
-            filled_rect = pygame.Rect(bar_x, bar_y, filled_width, bar_height)
+            filled_rect = pygame.Rect(bar_x + 1, bar_y + 1, filled_width - 2, bar_height - 2)
             
             if progress > 0.5:
-                bar_color = (100, 200, 100)
+                bar_lighter = (120, 200, 120)
+                bar_darker = (80, 160, 80)
             elif progress > 0.25:
-                bar_color = (200, 200, 100)
+                bar_lighter = (220, 200, 100)
+                bar_darker = (180, 160, 60)
             else:
-                bar_color = (200, 100, 100)
+                bar_lighter = (220, 100, 100)
+                bar_darker = (180, 60, 60)
             
-            pygame.draw.rect(self.screen, bar_color, filled_rect)
-        
-        pygame.draw.rect(self.screen, (100, 100, 100), border_rect, 1)
+            draw_gradient_rect(self.screen, filled_rect, bar_lighter, bar_darker, vertical=True)
+            
+            inner_rect = filled_rect.inflate(-2, -2)
+            highlight_rect = pygame.Rect(inner_rect.x, inner_rect.y, inner_rect.width, inner_rect.height // 2)
+            highlight_surf = pygame.Surface((highlight_rect.width, highlight_rect.height), pygame.SRCALPHA)
+            highlight_surf.fill((255, 255, 255, 30))
+            self.screen.blit(highlight_surf, highlight_rect.topleft)
