@@ -6,7 +6,13 @@ Provides the game's time limit with visual feedback.
 """
 
 import pygame
-from config import SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, RED, YELLOW
+import time
+import random
+from config import SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, RED, YELLOW, GREEN, GRAY, DARK_GRAY
+from ui.ui_utils import (
+    draw_gradient_rect, draw_rounded_rect, draw_glow_effect,
+    draw_shadow, draw_text_with_shadow, draw_circular_progress
+)
 
 class CountdownTimer:
     """Countdown timer for the escape room game."""

@@ -6,8 +6,11 @@ Provides common functionality for all rooms.
 """
 
 import pygame
+import math
 from config import SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, GRAY, DARK_GRAY, ROOM_COLORS
 from game_state import GameState
+
+INTERACTION_DISTANCE = 150
 
 class InteractiveObject:
     """Represents an interactive object in a room."""
@@ -129,7 +132,10 @@ class BaseRoom:
                     break
             
             if clicked_obj:
-                return self._handle_object_click(clicked_obj, inventory, puzzle_manager)
+                if self._is_player_near_object(clicked_obj):
+                    return self._handle_object_click(clicked_obj, inventory, puzzle_manager)
+                else:
+                    self._show_message("Too far away! Move closer to interact.")
             else:
                 self._handle_move_click(mouse_pos)
         
@@ -334,6 +340,25 @@ class BaseRoom:
         """Show a message to the player."""
         self.message = message
         self.message_timer = 180
+    
+    def _is_player_near_object(self, obj):
+        """
+        Check if the player is near enough to interact with an object.
+        
+        Args:
+            obj: The InteractiveObject to check
+            
+        Returns:
+            True if player is near enough, False otherwise
+        """
+        obj_center_x = obj.rect.centerx
+        obj_center_y = obj.rect.centery
+        
+        dx = self.player_x - obj_center_x
+        dy = self.player_y - obj_center_y
+        distance = math.sqrt(dx ** 2 + dy ** 2)
+        
+        return distance <= INTERACTION_DISTANCE
     
     def update(self, inventory, hint_system):
         """
