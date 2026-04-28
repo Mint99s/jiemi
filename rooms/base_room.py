@@ -7,8 +7,10 @@ Provides common functionality for all rooms.
 
 import pygame
 import math
+import time
 from config import SCREEN_WIDTH, SCREEN_HEIGHT, WHITE, GRAY, DARK_GRAY, ROOM_COLORS
 from game_state import GameState
+from ui.ui_utils import draw_shadow, draw_gradient_rect
 
 INTERACTION_DISTANCE = 150
 
@@ -526,19 +528,106 @@ class BaseRoom:
             self.screen.blit(hint_text, hint_rect)
     
     def _render_player(self):
-        """Render the player character."""
-        player_color = (100, 150, 255)
+        """Render the player character with enhanced visuals."""
+        px = int(self.player_x)
+        py = int(self.player_y)
         
-        body_rect = pygame.Rect(self.player_x - 15, self.player_y - 40, 30, 50)
-        pygame.draw.ellipse(self.screen, player_color, body_rect)
-        pygame.draw.ellipse(self.screen, (80, 130, 235), body_rect, 2)
+        is_moving = abs(self.player_x - self.player_target_x) > 1 or abs(self.player_y - self.player_target_y) > 1
+        anim_offset = int(time.time() * 10) % 4 if is_moving else 0
         
-        head_rect = pygame.Rect(self.player_x - 12, self.player_y - 60, 24, 24)
+        shadow_rect = pygame.Rect(px - 20, py + 5, 40, 12)
+        shadow_surf = pygame.Surface((40, 12), pygame.SRCALPHA)
+        pygame.draw.ellipse(shadow_surf, (0, 0, 0, 80), (0, 0, 40, 12))
+        self.screen.blit(shadow_surf, (px - 20, py + 5))
+        
+        leg_offset = 3 if anim_offset % 2 == 0 else -3
+        
+        left_leg_rect = pygame.Rect(px - 12 + leg_offset, py - 8, 8, 18)
+        right_leg_rect = pygame.Rect(px + 4 - leg_offset, py - 8, 8, 18)
+        
+        pygame.draw.rect(self.screen, (60, 60, 100), left_leg_rect, border_radius=3)
+        pygame.draw.rect(self.screen, (60, 60, 100), right_leg_rect, border_radius=3)
+        pygame.draw.rect(self.screen, (40, 40, 80), left_leg_rect, 1, border_radius=3)
+        pygame.draw.rect(self.screen, (40, 40, 80), right_leg_rect, 1, border_radius=3)
+        
+        body_rect = pygame.Rect(px - 16, py - 45, 32, 40)
+        
+        body_top = (100, 150, 255)
+        body_bottom = (70, 100, 200)
+        draw_gradient_rect(self.screen, body_rect, body_top, body_bottom, vertical=True)
+        pygame.draw.rect(self.screen, (50, 80, 180), body_rect, 2, border_radius=8)
+        
+        pocket_rect = pygame.Rect(px - 10, py - 30, 8, 10)
+        pygame.draw.rect(self.screen, (80, 130, 220), pocket_rect, border_radius=2)
+        pygame.draw.rect(self.screen, (60, 100, 180), pocket_rect, 1, border_radius=2)
+        
+        arm_swing = 5 if anim_offset % 2 == 0 else -5
+        arm_color = (90, 140, 240)
+        
+        left_arm_x = px - 20 + arm_swing
+        right_arm_x = px + 15 - arm_swing
+        
+        left_arm_rect = pygame.Rect(left_arm_x, py - 42, 6, 25)
+        right_arm_rect = pygame.Rect(right_arm_x, py - 42, 6, 25)
+        
+        pygame.draw.rect(self.screen, arm_color, left_arm_rect, border_radius=3)
+        pygame.draw.rect(self.screen, arm_color, right_arm_rect, border_radius=3)
+        pygame.draw.rect(self.screen, (60, 100, 180), left_arm_rect, 1, border_radius=3)
+        pygame.draw.rect(self.screen, (60, 100, 180), right_arm_rect, 1, border_radius=3)
+        
+        hand_color = (255, 220, 180)
+        pygame.draw.ellipse(self.screen, hand_color, (left_arm_x - 1, py - 20, 8, 8))
+        pygame.draw.ellipse(self.screen, hand_color, (right_arm_x - 1, py - 20, 8, 8))
+        pygame.draw.ellipse(self.screen, (200, 180, 150), (left_arm_x - 1, py - 20, 8, 8), 1)
+        pygame.draw.ellipse(self.screen, (200, 180, 150), (right_arm_x - 1, py - 20, 8, 8), 1)
+        
+        neck_rect = pygame.Rect(px - 6, py - 55, 12, 10)
+        pygame.draw.rect(self.screen, (255, 220, 180), neck_rect, border_radius=2)
+        pygame.draw.rect(self.screen, (200, 180, 150), neck_rect, 1, border_radius=2)
+        
+        head_rect = pygame.Rect(px - 14, py - 80, 28, 28)
         pygame.draw.ellipse(self.screen, (255, 220, 180), head_rect)
         pygame.draw.ellipse(self.screen, (200, 180, 150), head_rect, 2)
         
+        hair_color = (70, 50, 30)
+        hair_rect = pygame.Rect(px - 16, py - 90, 32, 16)
+        pygame.draw.ellipse(self.screen, hair_color, hair_rect)
+        pygame.draw.rect(self.screen, hair_color, (px - 14, py - 85, 28, 10))
+        
+        if self.player_facing == 'right':
+            bang_rect = pygame.Rect(px + 2, py - 85, 10, 8)
+        else:
+            bang_rect = pygame.Rect(px - 12, py - 85, 10, 8)
+        pygame.draw.ellipse(self.screen, hair_color, bang_rect)
+        
         eye_offset = 5 if self.player_facing == 'right' else -5
-        pygame.draw.circle(self.screen, (50, 50, 50), (int(self.player_x + eye_offset), int(self.player_y - 55)), 3)
+        eye_y = py - 72
+        
+        eye_white_rect = pygame.Rect(px + eye_offset - 4, eye_y - 2, 8, 6)
+        pygame.draw.ellipse(self.screen, (255, 255, 255), eye_white_rect)
+        pygame.draw.ellipse(self.screen, (200, 200, 200), eye_white_rect, 1)
+        
+        pupil_offset = 1 if self.player_facing == 'right' else -1
+        pygame.draw.circle(self.screen, (40, 40, 60), (px + eye_offset + pupil_offset, eye_y + 1), 2)
+        
+        highlight_rect = pygame.Rect(px + eye_offset - 2, eye_y - 1, 2, 2)
+        pygame.draw.rect(self.screen, (255, 255, 255), highlight_rect)
+        
+        mouth_y = py - 63
+        mouth_color = (180, 120, 100)
+        
+        if is_moving:
+            pygame.draw.ellipse(self.screen, mouth_color, (px + eye_offset - 3, mouth_y, 6, 3))
+        else:
+            pygame.draw.arc(self.screen, mouth_color, (px + eye_offset - 4, mouth_y - 2, 8, 6), 
+                           math.radians(180), math.radians(360), 1)
+        
+        eyebrow_y = py - 78
+        eyebrow_color = (50, 40, 30)
+        if self.player_facing == 'right':
+            pygame.draw.line(self.screen, eyebrow_color, (px + 2, eyebrow_y), (px + 10, eyebrow_y - 1), 2)
+        else:
+            pygame.draw.line(self.screen, eyebrow_color, (px - 10, eyebrow_y), (px - 2, eyebrow_y - 1), 2)
     
     def _render_room_name(self):
         """Render the room name at the top."""

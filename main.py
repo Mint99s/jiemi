@@ -75,9 +75,10 @@ class EscapeRoomGame:
                 self.inventory.handle_event(event)
                 self.hint_system.handle_event(event)
                 
-                result = self.room_manager.handle_event(event, self.inventory, self.puzzle_manager)
-                if result:
-                    self.state_manager.set_state(result)
+                if not self.inventory.is_open:
+                    result = self.room_manager.handle_event(event, self.inventory, self.puzzle_manager)
+                    if result:
+                        self.state_manager.set_state(result)
             elif current_state == GameState.PUZZLE:
                 self.puzzle_manager.handle_event(event)
             elif current_state == GameState.INVENTORY:
@@ -102,6 +103,7 @@ class EscapeRoomGame:
             room_id = self.room_manager.get_current_room_id()
             self.hint_system.set_current_room(room_id)
             self.room_manager.update(self.inventory, self.hint_system)
+            self.hint_system.update()
             self.timer.update()
             
             if self.timer.time_up():
@@ -137,9 +139,13 @@ class EscapeRoomGame:
         elif current_state in [GameState.ROOM_1, GameState.ROOM_2, GameState.ROOM_3, 
                                GameState.ROOM_4, GameState.ROOM_5]:
             self.room_manager.render()
-            self.inventory.render()
             self.hint_system.render()
             self.timer.render()
+            
+            if self.inventory.is_open:
+                self.inventory.render_full()
+            else:
+                self.inventory.render()
         elif current_state == GameState.PUZZLE:
             self.room_manager.render()
             self.puzzle_manager.render()
